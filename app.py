@@ -4,10 +4,7 @@ Mustajab — pendamping amalan harian.
 Jalankan: streamlit run app.py
 """
 import hashlib
-import json
 import math
-import os
-import re
 import secrets
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -21,7 +18,6 @@ from content import (ADAB_DOA, BULAN, DOA, HARI, HIJRI_BULAN, KATEGORI_DOA,
                      KOTA, PERIODE, ZIKIR)
 
 APP_DIR = Path(__file__).parent
-USERS_FILE = APP_DIR / "users.json"
 DOA_BY_ID = {d["id"]: d for d in DOA}
 ZIKIR_BY_ID = {z["id"]: z for z in ZIKIR}
 
@@ -177,54 +173,30 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# Login sederhana (users.json, password di-hash PBKDF2)
+# Akun (hardcode). Password disimpan sebagai hash, bukan teks asli,
+# karena repo ini public. Buat hash baru dengan: python buat_hash.py
 # ---------------------------------------------------------------------------
-def load_users() -> dict:
-    if USERS_FILE.exists():
-        try:
-            return json.loads(USERS_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            return {}
-    return {}
-
-
-def save_users(users: dict) -> None:
-    USERS_FILE.write_text(json.dumps(users, indent=2, ensure_ascii=False), encoding="utf-8")
+USERS = {
+    "dwi": {
+        "name": "dwi",
+        "salt": "b2396bf4d42e7d12",
+        "hash": "3018b89886849df749d22873dbd470f20f586d6b041530904b745ffb7de4862e",
+        "kota": "Jambi",
+    },
+    # Tambah akun lain di sini, formatnya sama.
+}
 
 
 def hash_pw(password: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
 
 
-def register(username: str, name: str, password: str) -> str | None:
-    username = username.strip().lower()
-    if not re.fullmatch(r"[a-z0-9_.]{3,20}", username):
-        return "Username 3–20 karakter: huruf kecil, angka, titik atau garis bawah."
-    if len(password) < 6:
-        return "Password minimal 6 karakter."
-    users = load_users()
-    if username in users:
-        return "Username sudah dipakai."
-    salt = secrets.token_hex(16)
-    users[username] = {"name": name.strip() or username, "salt": salt, "hash": hash_pw(password, salt),
-                       "kota": "Jambi"}
-    save_users(users)
-    return None
-
-
 def check_login(username: str, password: str) -> dict | None:
-    users = load_users()
-    u = users.get(username.strip().lower())
+    key = username.strip().lower()
+    u = USERS.get(key)
     if u and secrets.compare_digest(u["hash"], hash_pw(password, u["salt"])):
-        return {"username": username.strip().lower(), **u}
+        return {"username": key, **u}
     return None
-
-
-def set_user_kota(username: str, kota: str) -> None:
-    users = load_users()
-    if username in users:
-        users[username]["kota"] = kota
-        save_users(users)
 
 
 # ---------------------------------------------------------------------------
@@ -519,35 +491,18 @@ def page_login() -> None:
       <p style="font-size:.78rem">"Berdoalah kepada-Ku, niscaya Aku perkenankan" (QS. Ghafir: 60)</p>
     </div>""", unsafe_allow_html=True)
 
-    tab_in, tab_up = st.tabs(["Masuk", "Daftar"])
-    with tab_in:
-        with st.form("login"):
-            u = st.text_input("Username", placeholder="contoh: dwi")
-            p = st.text_input("Password", type="password")
-            if st.form_submit_button("Masuk", use_container_width=True):
-                user = check_login(u, p)
-                if user:
-                    st.session_state.user = user
-                    st.session_state.kota = user.get("kota", "Jambi")
-                    st.rerun()
-                else:
-                    st.error("Username atau password salah.")
-    with tab_up:
-        with st.form("register"):
-            name = st.text_input("Nama panggilan", placeholder="contoh: Dwi")
-            u = st.text_input("Username baru", placeholder="huruf kecil, tanpa spasi")
-            p = st.text_input("Password baru", type="password")
-            p2 = st.text_input("Ulangi password", type="password")
-            if st.form_submit_button("Buat akun", use_container_width=True):
-                if p != p2:
-                    st.error("Password tidak sama.")
-                else:
-                    err = register(u, name, p)
-                    if err:
-                        st.error(err)
-                    else:
-                        st.success("Akun dibuat. Silakan masuk di tab Masuk.")
-    st.markdown('<div class="foot">Data akun disimpan di perangkat server app ini.</div>', unsafe_allow_html=True)
+    with st.form("login"):
+        u = st.text_input("Username", placeholder="contoh: dwi")
+        p = st.text_input("Password", type="password")
+        if st.form_submit_button("Masuk", use_container_width=True):
+            user = check_login(u, p)
+            if user:
+                st.session_state.user = user
+                st.session_state.kota = user.get("kota", "Jambi")
+                st.rerun()
+            else:
+                st.error("Username atau password salah.")
+    st.markdown('<div class="foot">Hubungi admin untuk dibuatkan akun.</div>', unsafe_allow_html=True)
 
 
 def header() -> None:
@@ -631,7 +586,6 @@ def tab_jadwal() -> None:
     kota = st.selectbox("📍 Lokasi", kota_list, index=kota_list.index(get_kota()))
     if kota != get_kota():
         st.session_state.kota = kota
-        set_user_kota(st.session_state.user["username"], kota)
         st.rerun()
 
     now = now_local()
