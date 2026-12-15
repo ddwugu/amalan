@@ -125,6 +125,17 @@ DOA = [
         "waktu": "Saat harus memilih: kerja, studi, pindah, menikah",
     },
     {
+        "id": "nurbuat",
+        "judul": "Doa Nurun Nubuwwah (Nurbuat)",
+        "kategori": ["Perlindungan", "Hajat & Cita-cita"],
+        "arab": "اللَّهُمَّ ذِي السُّلْطَانِ الْعَظِيمِ، وَذِي الْمَنِّ الْقَدِيمِ، وَذِي الْوَجْهِ الْكَرِيمِ، وَوَلِيِّ الْكَلِمَاتِ التَّامَّاتِ، وَالدَّعَوَاتِ الْمُسْتَجَابَاتِ، عَاقِلِ الْحَسَنِ وَالْحُسَيْنِ مِنْ أَنْفُسِ الْحَقِّ، عَيْنِ الْقُدْرَةِ وَالنَّاظِرِينَ، وَعَيْنِ الْإِنْسِ وَالْجِنِّ. وَإِنْ يَكَادُ الَّذِينَ كَفَرُوا لَيُزْلِقُونَكَ بِأَبْصَارِهِمْ لَمَّا سَمِعُوا الذِّكْرَ وَيَقُولُونَ إِنَّهُ لَمَجْنُونٌ، وَمَا هُوَ إِلَّا ذِكْرٌ لِلْعَالَمِينَ. وَمُسْتَجَابٌ لُقْمَانَ الْحَكِيمِ، وَوَرِثَ سُلَيْمَانُ دَاوُدَ عَلَيْهِمَا السَّلَامُ، الْوَدُودُ ذُو الْعَرْشِ الْمَجِيدِ. طَوِّلْ عُمْرِي، وَصَحِّحْ جَسَدِي، وَاقْضِ حَاجَتِي، وَأَكْثِرْ أَمْوَالِي وَأَوْلَادِي، وَحَبِّبْ لِلنَّاسِ أَجْمَعِينَ، وَتَبَاعَدِ الْعَدَاوَةَ كُلَّهَا مِنْ بَنِي آدَمَ عَلَيْهِ السَّلَامُ، مَنْ كَانَ حَيًّا وَيَحِقَّ الْقَوْلُ عَلَى الْكَافِرِينَ، إِنَّكَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُونَ، وَسَلَامٌ عَلَى الْمُرْسَلِينَ، وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+        "latin": "Allāhumma żis-sulṭānil-'aẓīm, wa żil-mannil-qadīm, wa żil-wajhil-karīm, wa waliyyil-kalimātit-tāmmāt, wad-da'awātil-mustajābāt, 'āqilil-ḥasani wal-ḥusaini min anfusil-ḥaqq, 'ainil-qudrati wan-nāẓirīn, wa 'ainil-insi wal-jinn. Wa in yakādul-lażīna kafarū layuzliqūnaka bi abṣārihim lammā sami'uż-żikra wa yaqūlūna innahū lamajnūn, wa mā huwa illā żikrul lil-'ālamīn. Wa mustajābun Luqmānal-ḥakīm, wa wariṡa Sulaimānu Dāwūda 'alaihimas-salām, al-wadūdu żul-'arsyil-majīd. Ṭawwil 'umrī, wa ṣaḥḥiḥ jasadī, waqḍi ḥājatī, wa akṡir amwālī wa aulādī, wa ḥabbib lin-nāsi ajma'īn, wa tabā'adil-'adāwata kullahā min banī Ādama 'alaihis-salām, man kāna ḥayyan wa yaḥiqqal-qaulu 'alal-kāfirīn, innaka 'alā kulli syai'in qadīr. Subḥāna rabbika rabbil-'izzati 'ammā yaṣifūn, wa salāmun 'alal-mursalīn, wal-ḥamdu lillāhi rabbil-'ālamīn.",
+        "arti": "Ya Allah, pemilik kekuasaan yang agung, pemilik karunia yang tak berawal, pemilik wajah yang mulia, penguasa kalimat-kalimat yang sempurna dan doa-doa yang dikabulkan, pelindung Hasan dan Husain dari jiwa-jiwa yang zalim, dari pandangan mata yang berkuasa, dan dari pandangan manusia serta jin. Dan sungguh, orang-orang kafir itu hampir menggelincirkanmu dengan pandangan mereka ketika mendengar Al-Qur'an, dan mereka berkata: dia benar-benar gila. Padahal Al-Qur'an itu tidak lain adalah peringatan bagi seluruh alam. Engkau yang mengabulkan doa Luqman yang bijak, dan Sulaiman mewarisi Daud, semoga keselamatan atas keduanya. Engkau Yang Maha Pengasih, pemilik Arsy yang mulia. Panjangkanlah umurku, sehatkanlah badanku, kabulkanlah hajatku, perbanyaklah hartaku dan anak-anakku, jadikanlah aku dicintai semua manusia, dan jauhkanlah segala permusuhan dari anak cucu Adam, siapa pun yang masih hidup, dan pastilah ketetapan berlaku atas orang-orang kafir. Sungguh Engkau Mahakuasa atas segala sesuatu. Mahasuci Tuhanmu, Tuhan Yang Mahaperkasa, dari apa yang mereka sifatkan. Keselamatan atas para rasul, dan segala puji bagi Allah, Tuhan semesta alam.",
+        "dalil": "Kitab Majmu' Syarif. Kalimat pembukanya berasal dari riwayat Ibnu Asakir (Tarikh Dimasyq) tentang Jibril yang mengajarkan doa untuk Hasan dan Husain. Di tengahnya ada QS. Al-Qalam: 51–52.",
+        "waktu": "Setelah shalat fardhu atau saat keluar rumah",
+        "catatan": "Doa ini bukan doa ma'tsur dari hadis sahih. Sebagian besar kalimatnya disusun ulama, dan redaksinya sedikit berbeda antar kitab. Boleh dibaca sebagai doa umum, tapi jangan diyakini punya khasiat pasti. Cocokkan dengan kitab atau ustadz yang kamu percaya.",
+    },
+    {
         "id": "sapujagat",
         "judul": "Doa Sapu Jagat",
         "kategori": ["Hajat & Cita-cita", "Rezeki"],
@@ -306,7 +317,7 @@ PERIODE = {
         "tema": "night",
         "deskripsi": "Waktu menutup hari dan bersiap bangun di sepertiga malam.",
         "amalan": [
-            "Baca Surat Al-Waqi'ah atau Al-Mulk",
+            "Baca Surat Al-Mulk dan Al-Waqi'ah (tombol baca ada di bawah)",
             "Witir dulu jika khawatir tidak bangun malam",
             "Tasbih Fatimah sebelum tidur",
             "Tidur lebih awal, niatkan bangun Tahajud",
@@ -451,3 +462,21 @@ KOTA = {
     "Makassar": (-5.1477, 119.4327, "Asia/Makassar"),
     "Jayapura": (-2.5337, 140.7181, "Asia/Jayapura"),
 }
+
+QARI = {
+    "01": "Abdullah Al-Juhany",
+    "02": "Abdul Muhsin Al-Qasim",
+    "03": "Abdurrahman As-Sudais",
+    "04": "Ibrahim Al-Dossari",
+    "05": "Misyari Rasyid Al-Afasy",
+    "06": "Yasser Al-Dosari",
+}
+
+# Surat favorit: (nomor, nama, keterangan singkat)
+FAVORIT = [
+    (18, "Al-Kahfi", "Hari dan malam Jumat"),
+    (36, "Yasin", ""),
+    (55, "Ar-Rahman", ""),
+    (56, "Al-Waqi'ah", "Malam hari"),
+    (67, "Al-Mulk", "Sebelum tidur"),
+]

@@ -14,10 +14,12 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
-from content import (ADAB_DOA, BULAN, DOA, HARI, HIJRI_BULAN, KATEGORI_DOA,
-                     KOTA, PERIODE, ZIKIR)
+from content import (ADAB_DOA, BULAN, DOA, FAVORIT, HARI, HIJRI_BULAN,
+                     KATEGORI_DOA, KOTA, PERIODE, QARI, ZIKIR)
 
 APP_DIR = Path(__file__).parent
+EQURAN = "https://equran.id/api/v2"
+PER_HALAMAN = 20
 DOA_BY_ID = {d["id"]: d for d in DOA}
 ZIKIR_BY_ID = {z["id"]: z for z in ZIKIR}
 
@@ -33,7 +35,7 @@ st.set_page_config(
 # ---------------------------------------------------------------------------
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"], .stMarkdown, .stButton button, input, label, p, span, div {
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -162,6 +164,38 @@ div[data-testid="stExpander"] details summary p {font-weight:700;}
 .st-key-tasbih_btns [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
 .st-key-tasbih_btns [data-testid="stColumn"] {min-width:0 !important;}
 
+/* Catatan doa */
+.catatan {background:#fef2f2; border-left:4px solid #f87171; border-radius:10px; padding:.55rem .7rem;
+    font-size:.82rem; color:#7f1d1d; margin-top:.55rem; line-height:1.5;}
+
+/* Navigasi */
+.st-key-nav [data-testid="stButtonGroup"] {width:100%;}
+.st-key-nav [data-testid="stButtonGroup"] > div {display:flex; width:100%; flex-wrap:wrap; gap:.35rem;}
+.st-key-nav button {flex:1 1 30%; padding:.45rem .4rem; border-radius:12px !important; border:1px solid #d1fae5 !important; background:white;}
+.st-key-nav button[kind="segmented_controlActive"], .st-key-nav button[aria-checked="true"] {background:#059669 !important; border-color:#059669 !important;}
+.st-key-nav button[kind="segmented_controlActive"] p, .st-key-nav button[aria-checked="true"] p {color:white !important;}
+.st-key-nav button p {font-size:.85rem; font-weight:700;}
+
+/* Qur'an */
+.shead {border-radius:22px; padding:1.1rem; color:white; text-align:center; margin:.4rem 0 .7rem;
+    background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#0d9488 100%); box-shadow:0 10px 24px rgba(6,78,59,.25);}
+.shead .ar {font-family:'Amiri Quran','Amiri',serif; font-size:2.1rem; line-height:1.6;}
+.shead .lt {font-weight:800; font-size:1.25rem;}
+.shead .mt {font-size:.8rem; opacity:.9; margin-top:.15rem;}
+.bism {font-family:'Amiri Quran','Amiri',serif; text-align:center; font-size:1.7rem; color:#064e3b; margin:.4rem 0 .8rem;}
+.ayat {background:white; border:1px solid #e2e8f0; border-radius:18px; padding:.8rem .95rem; margin-bottom:.65rem;}
+.ayat .top {display:flex; justify-content:space-between; align-items:center; gap:.5rem;}
+.ayat .no {min-width:34px; height:34px; border-radius:11px; background:#d1fae5; color:#047857; font-weight:800;
+    display:grid; place-items:center; font-size:.85rem;}
+.ayat audio {height:32px; max-width:72%;}
+.qtext {font-family:'Amiri Quran','Amiri',serif; direction:rtl; text-align:right; color:#0f172a; line-height:2.3; margin:.5rem 0 .3rem;}
+.endno {display:inline-grid; place-items:center; min-width:1.6em; height:1.6em; padding:0 .2em; border:2px solid #10b981;
+    border-radius:50%; font-family:'Amiri',serif; font-size:.55em; color:#047857; vertical-align:middle; margin-right:.2em;}
+.ayat .lat {font-style:italic; color:#047857; font-size:.88rem; line-height:1.5; margin-top:.2rem;}
+.ayat .idn {color:#334155; font-size:.88rem; line-height:1.55; margin-top:.3rem;}
+.st-key-qr_nav [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
+.st-key-qr_nav [data-testid="stColumn"] {min-width:0 !important;}
+
 @media (max-width: 480px) {
     .hero .clock {font-size:2.3rem;}
     .arab {font-size:1.55rem; line-height:2.2;}
@@ -178,9 +212,9 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ---------------------------------------------------------------------------
 USERS = {
     "dwi": {
-        "name": "dwi",
-        "salt": "b2396bf4d42e7d12",
-        "hash": "3018b89886849df749d22873dbd470f20f586d6b041530904b745ffb7de4862e",
+        "name": "Dwi",
+        "salt": "b34770d98d829e15",
+        "hash": "f8efff99179be16677f44e2d25a3e1878aa8e81b15738c343b5c70b5261d92cf",
         "kota": "Jambi",
     },
     # Tambah akun lain di sini, formatnya sama.
@@ -422,6 +456,7 @@ def doa_card(d: dict) -> str:
       <div class="latin">{d['latin']}</div>
       <div class="arti">"{d['arti']}"</div>
       <div class="meta">📖 <b>Dalil:</b> {d['dalil']}<br>🕰️ <b>Waktu:</b> {d['waktu']}</div>
+      {f'<div class="catatan">⚠️ <b>Catatan:</b> {d["catatan"]}</div>' if d.get("catatan") else ""}
     </div>"""
 
 
@@ -572,6 +607,20 @@ def tab_sekarang() -> None:
         with st.expander(d["judul"]):
             st.markdown(doa_card(d), unsafe_allow_html=True)
 
+    rek = []
+    if now.weekday() == 4 or (now.weekday() == 3 and pid in ("maghrib", "malam", "sepertiga")):
+        rek.append((18, "Al-Kahfi"))
+    if pid in ("maghrib", "malam", "sepertiga"):
+        rek += [(67, "Al-Mulk"), (56, "Al-Waqi'ah")]
+    if rek:
+        st.markdown('<div class="sec">📖 Bacaan Qur\'an waktu ini</div>', unsafe_allow_html=True)
+        cols = st.columns(len(rek))
+        for col, (no, nama) in zip(cols, rek):
+            if col.button(f"📖 {nama}", key=f"rek_{no}", use_container_width=True):
+                buka_surat(no)
+                st.session_state.goto = "📖 Qur'an"
+                st.rerun()
+
     if len(ev) > 1:
         st.markdown('<div class="sec">🗓️ Waktu mustajab berikutnya</div>', unsafe_allow_html=True)
         rows = "".join(
@@ -698,6 +747,169 @@ def tab_zikir() -> None:
                 'Untuk tata cara lebih rinci, tanyakan ke ustadz yang kamu percaya.</div>', unsafe_allow_html=True)
 
 
+
+# ---------------------------------------------------------------------------
+# Qur'an (equran.id, terjemahan Kemenag)
+# ---------------------------------------------------------------------------
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def quran_list() -> list[dict]:
+    r = requests.get(f"{EQURAN}/surat", timeout=10)
+    r.raise_for_status()
+    return r.json()["data"]
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def quran_surah(nomor: int) -> dict:
+    r = requests.get(f"{EQURAN}/surat/{nomor}", timeout=15)
+    r.raise_for_status()
+    return r.json()["data"]
+
+
+def angka_arab(n: int) -> str:
+    return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+
+
+def buka_surat(nomor: int, halaman: int = 0) -> None:
+    st.session_state.q_surah = nomor
+    st.session_state.q_page = halaman
+
+
+def _on_select() -> None:
+    buka_surat(st.session_state.q_select)
+
+
+def _on_fav() -> None:
+    pilih = st.session_state.q_fav
+    if pilih:
+        nomor = next(n for n, nama, _ in FAVORIT if nama == pilih)
+        buka_surat(nomor)
+    st.session_state.q_fav = None
+
+
+def _on_page() -> None:
+    st.session_state.q_page = st.session_state.q_page_sel
+
+
+def tab_quran() -> None:
+    st.session_state.setdefault("q_surah", 67)
+    st.session_state.setdefault("q_page", 0)
+    st.session_state.setdefault("q_done", {})
+
+    try:
+        daftar = quran_list()
+    except Exception:
+        st.error("Gagal memuat daftar surat. Cek koneksi internet, lalu coba lagi.")
+        if st.button("🔄 Coba lagi"):
+            st.rerun()
+        return
+
+    st.markdown('<div class="sec">⭐ Surat favorit</div>', unsafe_allow_html=True)
+    st.pills("Favorit", [nama for _, nama, _ in FAVORIT], key="q_fav", on_change=_on_fav,
+             label_visibility="collapsed")
+
+    by_no = {s["nomor"]: s for s in daftar}
+    st.session_state.q_select = st.session_state.q_surah
+    st.selectbox(
+        "Pilih surat", list(by_no.keys()), key="q_select", on_change=_on_select,
+        format_func=lambda n: f"{n}. {by_no[n].get('namaLatin', '')} · {by_no[n].get('arti', '')} ({by_no[n].get('jumlahAyat', '?')} ayat)",
+    )
+
+    bm = st.session_state.get("q_bookmark")
+    if bm and (bm["surah"], bm["page"]) != (st.session_state.q_surah, st.session_state.q_page):
+        if st.button(f"🔖 Lanjut baca: {bm['nama']} ayat {bm['ayat']}", use_container_width=True):
+            buka_surat(bm["surah"], bm["page"])
+            st.rerun()
+
+    with st.expander("⚙️ Pengaturan tampilan"):
+        c1, c2 = st.columns(2)
+        show_latin = c1.toggle("Latin", value=True, key="q_latin")
+        show_arti = c2.toggle("Terjemahan", value=True, key="q_arti")
+        size = st.slider("Ukuran huruf Arab", 1.3, 3.0, 1.9, 0.1, key="q_size")
+        qari = st.selectbox("Qari", list(QARI.keys()), index=4, key="q_qari", format_func=lambda k: QARI[k])
+
+    nomor = st.session_state.q_surah
+    try:
+        with st.spinner("Memuat surat…"):
+            s = quran_surah(nomor)
+    except Exception:
+        st.error("Gagal memuat surat. Cek koneksi internet, lalu coba lagi.")
+        if st.button("🔄 Coba lagi", key="retry_surah"):
+            st.rerun()
+        return
+
+    ayat = s.get("ayat", [])
+    total = len(ayat)
+    st.markdown(f"""
+    <div class="shead">
+      <div class="ar">{s.get('nama', '')}</div>
+      <div class="lt">{s.get('namaLatin', '')}</div>
+      <div class="mt">{s.get('arti', '')} · {s.get('tempatTurun', '')} · {total} ayat</div>
+    </div>""", unsafe_allow_html=True)
+
+    full = (s.get("audioFull") or {}).get(qari)
+    if full:
+        st.caption(f"🔊 Satu surat penuh · {QARI.get(qari, qari)}")
+        st.audio(full)
+
+    key_done = f"{date.today()}_{nomor}"
+    done = st.session_state.q_done.get(key_done, False)
+    if st.toggle("✅ Sudah dibaca hari ini", value=done, key=f"done_{key_done}") != done:
+        st.session_state.q_done[key_done] = not done
+
+    pages = max(1, math.ceil(total / PER_HALAMAN))
+    page = min(st.session_state.q_page, pages - 1)
+    if pages > 1:
+        st.session_state.q_page_sel = page
+        st.selectbox(
+            "Ayat", list(range(pages)), key="q_page_sel", on_change=_on_page,
+            format_func=lambda p: f"Ayat {p * PER_HALAMAN + 1}–{min(total, (p + 1) * PER_HALAMAN)}",
+        )
+
+    if nomor not in (1, 9) and page == 0:
+        st.markdown('<div class="bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>', unsafe_allow_html=True)
+
+    awal, akhir = page * PER_HALAMAN, min(total, (page + 1) * PER_HALAMAN)
+    parts = []
+    for a in ayat[awal:akhir]:
+        no = a.get("nomorAyat")
+        audio = (a.get("audio") or {}).get(qari, "")
+        audio_html = f'<audio controls preload="none" src="{audio}"></audio>' if audio else ""
+        latin = f'<div class="lat">{a.get("teksLatin", "")}</div>' if show_latin else ""
+        arti = f'<div class="idn">{no}. {a.get("teksIndonesia", "")}</div>' if show_arti else ""
+        parts.append(f"""
+        <div class="ayat">
+          <div class="top"><div class="no">{no}</div>{audio_html}</div>
+          <div class="qtext" style="font-size:{size}rem">{a.get('teksArab', '')} <span class="endno">{angka_arab(no)}</span></div>
+          {latin}{arti}
+        </div>""")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+    st.caption("Teks dan terjemahan: equran.id (Kemenag RI).")
+    if st.button(f"🔖 Tandai terakhir baca: ayat {akhir}", use_container_width=True):
+        st.session_state.q_bookmark = {"surah": nomor, "page": page, "ayat": akhir,
+                                       "nama": s.get("namaLatin", "")}
+        st.toast("Ditandai. Tombol lanjut baca muncul di atas.")
+
+    nav = st.container(key="qr_nav")
+    c1, c2 = nav.columns(2)
+    if page > 0:
+        if c1.button("◀ Sebelumnya", use_container_width=True):
+            st.session_state.q_page = page - 1
+            st.rerun()
+    elif nomor > 1:
+        if c1.button(f"◀ Surat {nomor - 1}", use_container_width=True):
+            buka_surat(nomor - 1)
+            st.rerun()
+    if page < pages - 1:
+        if c2.button("Berikutnya ▶", use_container_width=True):
+            st.session_state.q_page = page + 1
+            st.rerun()
+    elif nomor < 114:
+        if c2.button(f"Surat {nomor + 1} ▶", use_container_width=True):
+            buka_surat(nomor + 1)
+            st.rerun()
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -706,15 +918,20 @@ def main() -> None:
         page_login()
         return
     header()
-    t1, t2, t3, t4 = st.tabs(["⏰ Sekarang", "🕌 Jadwal", "🤲 Doa", "📿 Zikir"])
-    with t1:
-        tab_sekarang()
-    with t2:
-        tab_jadwal()
-    with t3:
-        tab_doa()
-    with t4:
-        tab_zikir()
+    menu = ["⏰ Sekarang", "🕌 Jadwal", "🤲 Doa", "📿 Zikir", "📖 Qur'an"]
+    if "goto" in st.session_state:
+        st.session_state.nav = st.session_state.pop("goto")
+    st.session_state.setdefault("nav", menu[0])
+    halaman = st.segmented_control("Menu", menu, key="nav", label_visibility="collapsed")
+    halaman = halaman or st.session_state.get("nav_last", menu[0])
+    st.session_state.nav_last = halaman
+    {
+        "⏰ Sekarang": tab_sekarang,
+        "🕌 Jadwal": tab_jadwal,
+        "🤲 Doa": tab_doa,
+        "📿 Zikir": tab_zikir,
+        "📖 Qur'an": tab_quran,
+    }[halaman]()
 
 
 main()
