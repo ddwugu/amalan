@@ -257,8 +257,8 @@ st.markdown(CSS, unsafe_allow_html=True)
 USERS = {
     "dwi": {
         "name": "Dwi",
-        "salt": "b34770d98d829e15",
-        "hash": "f8efff99179be16677f44e2d25a3e1878aa8e81b15738c343b5c70b5261d92cf",
+        "salt": "b5b2a3f13f1660da",
+        "hash": "10f9e762c10bc7d1470cdf40946b960a4058bf65143bbb9eead8fc9ed3653d17",
         "kota": "Jambi",
     },
     # Tambah akun lain di sini, formatnya sama.
