@@ -14,8 +14,16 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
-from content import (ADAB_DOA, BULAN, DOA, FAVORIT, HARI, HIJRI_BULAN,
-                     KATEGORI_DOA, KOTA, PERIODE, QARI, ZIKIR)
+try:
+    from streamlit_js_eval import get_geolocation, streamlit_js_eval
+except ImportError:  # app tetap jalan tanpa deteksi lokasi
+    get_geolocation = streamlit_js_eval = None
+
+from content import (ADAB_DOA, ASMAUL_HUSNA_HAJAT, BULAN, DOA, FAVORIT, HARI,
+                     HIJRI_BULAN, KATEGORI_DOA, KATEGORI_MOTIVASI, KOTA, MOTIVASI,
+                     PANDUAN, PANDUAN_SEBELUM, PANDUAN_SESUDAH, PERIODE, QARI,
+                     SHALAWAT_IBRAHIMIYAH, ZIKIR)
+from urllib.parse import quote
 
 APP_DIR = Path(__file__).parent
 EQURAN = "https://equran.id/api/v2"
@@ -168,6 +176,41 @@ div[data-testid="stExpander"] details summary p {font-weight:700;}
 .catatan {background:#fef2f2; border-left:4px solid #f87171; border-radius:10px; padding:.55rem .7rem;
     font-size:.82rem; color:#7f1d1d; margin-top:.55rem; line-height:1.5;}
 
+/* Panduan */
+.pstep {border-radius:20px; padding:1rem 1.05rem; color:white; margin:.4rem 0 .6rem;
+    background:linear-gradient(135deg,#064e3b 0%,#059669 60%,#0d9488 100%);}
+.pstep .no {font-size:.7rem; font-weight:800; letter-spacing:1.2px; opacity:.85;}
+.pstep .jd {font-size:1.25rem; font-weight:800; margin-top:.15rem;}
+.pstep .ds {font-size:.86rem; opacity:.95; margin-top:.4rem; line-height:1.5;}
+.pstep .dl {display:inline-block; margin-top:.55rem; font-size:.7rem; font-weight:700; background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.3); padding:.2rem .55rem; border-radius:999px;}
+.progress {display:flex; gap:4px; margin:.2rem 0 .3rem;}
+.progress div {flex:1; height:6px; border-radius:99px; background:#d1fae5;}
+.progress div.on {background:#059669;}
+.hajat {background:#fffbeb; border:2px dashed #f59e0b; border-radius:18px; padding:.9rem 1rem; color:#78350f;
+    font-size:1.05rem; line-height:1.6; white-space:pre-wrap;}
+.ah {display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.55rem 0; border-bottom:1px dashed #e2e8f0;}
+.ah:last-child {border-bottom:none;}
+.ah .h {font-size:.78rem; font-weight:700; color:#047857; min-width:88px;}
+.ah .a {font-family:'Amiri',serif; font-size:1.25rem; direction:rtl; text-align:right; color:#0f172a;}
+.ah .l {font-size:.75rem; color:#64748b; text-align:right;}
+
+/* Motivasi */
+.mcard {background:white; border-radius:20px; padding:1rem 1.05rem; margin-bottom:.8rem; border:1px solid #e2e8f0;
+    box-shadow:0 2px 12px rgba(15,23,42,.05); position:relative;}
+.mcard.today {background:linear-gradient(135deg,#fffbeb,#ffffff); border-color:#fcd34d;}
+.mcard .q {font-size:1rem; line-height:1.6; color:#0f172a; font-weight:600; margin:.4rem 0;}
+.mcard .q::before {content:"“"; font-size:2.2rem; color:#10b981; line-height:0; vertical-align:-.45em; margin-right:.15rem;}
+.mcard .ar2 {font-family:'Amiri',serif; direction:rtl; text-align:right; font-size:1.35rem; line-height:2; color:#064e3b; margin:.3rem 0;}
+.mcard .src {font-size:.8rem; color:#475569; font-weight:600;}
+.mcard .share {display:inline-block; margin-top:.55rem; font-size:.78rem; font-weight:700; color:#047857 !important;
+    text-decoration:none; background:#ecfdf5; border:1px solid #a7f3d0; padding:.3rem .7rem; border-radius:999px;}
+.mlabel {font-size:.68rem; font-weight:800; letter-spacing:1.2px; color:#b45309;}
+
+/* Komponen lokasi disembunyikan */
+.st-key-geo {height:0 !important; overflow:hidden; margin:0 !important; padding:0 !important;}
+.st-key-geo iframe {height:0 !important;}
+
 /* Navigasi */
 .st-key-nav [data-testid="stButtonGroup"] {width:100%;}
 .st-key-nav [data-testid="stButtonGroup"] > div {display:flex; width:100%; flex-wrap:wrap; gap:.35rem;}
@@ -193,8 +236,9 @@ div[data-testid="stExpander"] details summary p {font-weight:700;}
     border-radius:50%; font-family:'Amiri',serif; font-size:.55em; color:#047857; vertical-align:middle; margin-right:.2em;}
 .ayat .lat {font-style:italic; color:#047857; font-size:.88rem; line-height:1.5; margin-top:.2rem;}
 .ayat .idn {color:#334155; font-size:.88rem; line-height:1.55; margin-top:.3rem;}
-.st-key-qr_nav [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
-.st-key-qr_nav [data-testid="stColumn"] {min-width:0 !important;}
+[class*="st-key-qr_nav"] [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
+[class*="st-key-qr_nav"] [data-testid="stColumn"] {min-width:0 !important;}
+.st-key-qscroll {height:0 !important; overflow:hidden; margin:0 !important;}
 
 @media (max-width: 480px) {
     .hero .clock {font-size:2.3rem;}
@@ -212,9 +256,9 @@ st.markdown(CSS, unsafe_allow_html=True)
 # ---------------------------------------------------------------------------
 USERS = {
     "dwi": {
-        "name": "dwi",
-        "salt": "b2396bf4d42e7d12",
-        "hash": "3018b89886849df749d22873dbd470f20f586d6b041530904b745ffb7de4862e",
+        "name": "Dwi",
+        "salt": "b34770d98d829e15",
+        "hash": "f8efff99179be16677f44e2d25a3e1878aa8e81b15738c343b5c70b5261d92cf",
         "kota": "Jambi",
     },
     # Tambah akun lain di sini, formatnya sama.
@@ -309,9 +353,9 @@ def _calc_offline(d: date, lat: float, lng: float, tz_hours: float) -> dict:
     return {"timings": out, "hijri": None}
 
 
-def get_day_times(d: date, kota: str) -> dict:
-    lat, lng, tzname = KOTA[kota]
-    tz = ZoneInfo(tzname)
+def get_day_times(d: date, loc: dict) -> dict:
+    lat, lng = round(loc["lat"], 3), round(loc["lng"], 3)
+    tz = ZoneInfo(loc["tz"])
     res = fetch_aladhan(d, lat, lng)
     source = "Aladhan · metode Kemenag RI"
     if res is None:
@@ -325,11 +369,11 @@ def get_day_times(d: date, kota: str) -> dict:
     return {"times": times, "hijri": res["hijri"], "source": source}
 
 
-def build_schedule(now: datetime, kota: str) -> dict:
+def build_schedule(now: datetime, loc: dict) -> dict:
     today = now.date()
-    T = get_day_times(today, kota)
-    Y = get_day_times(today - timedelta(days=1), kota)
-    N = get_day_times(today + timedelta(days=1), kota)
+    T = get_day_times(today, loc)
+    Y = get_day_times(today - timedelta(days=1), loc)
+    N = get_day_times(today + timedelta(days=1), loc)
     t, y, n = T["times"], Y["times"], N["times"]
 
     def last_third(maghrib, fajr):
@@ -505,12 +549,110 @@ def countdown(target: datetime, label: str, sub: str) -> None:
         components.html(html, height=96)
 
 
-def get_kota() -> str:
-    return st.session_state.get("kota", st.session_state.user.get("kota", "Jambi"))
+# ---------------------------------------------------------------------------
+# Lokasi (GPS browser, fallback kota manual)
+# ---------------------------------------------------------------------------
+TZ_ABBR = {"Asia/Jakarta": "WIB", "Asia/Pontianak": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT"}
+
+
+def loc_from_kota(kota: str) -> dict:
+    lat, lng, tz = KOTA[kota]
+    return {"nama": kota, "lat": lat, "lng": lng, "tz": tz, "sumber": "manual"}
+
+
+def get_loc() -> dict:
+    if "loc" not in st.session_state:
+        st.session_state.loc = loc_from_kota(st.session_state.user.get("kota", "Jambi"))
+    return st.session_state.loc
 
 
 def now_local() -> datetime:
-    return datetime.now(ZoneInfo(KOTA[get_kota()][2]))
+    return datetime.now(ZoneInfo(get_loc()["tz"]))
+
+
+def tz_from_lng(lng: float) -> str:
+    if lng < 115:
+        return "Asia/Jakarta"
+    if lng < 125.5:
+        return "Asia/Makassar"
+    return "Asia/Jayapura"
+
+
+def nearest_kota(lat: float, lng: float) -> tuple[str, float]:
+    def dist(a):
+        la, lo, _ = KOTA[a]
+        p1, p2 = math.radians(lat), math.radians(la)
+        dp, dl = p2 - p1, math.radians(lo - lng)
+        h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 6371 * 2 * math.asin(math.sqrt(h))
+    k = min(KOTA, key=dist)
+    return k, dist(k)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _reverse_geocode(lat: float, lng: float) -> str:
+    r = requests.get(
+        "https://nominatim.openstreetmap.org/reverse",
+        params={"format": "jsonv2", "lat": lat, "lon": lng, "zoom": 10, "accept-language": "id"},
+        headers={"User-Agent": "MustajabApp/1.0 (aplikasi amalan pribadi)"},
+        timeout=6,
+    )
+    r.raise_for_status()
+    a = r.json().get("address", {})
+    tempat = a.get("city") or a.get("town") or a.get("county") or a.get("municipality") or a.get("village") or ""
+    prov = a.get("state", "")
+    if tempat and prov and prov not in tempat:
+        return f"{tempat}, {prov}"
+    return tempat or prov
+
+
+def nama_lokasi(lat: float, lng: float) -> str:
+    try:
+        nama = _reverse_geocode(round(lat, 2), round(lng, 2))
+        if nama:
+            return nama
+    except Exception:
+        pass
+    k, km = nearest_kota(lat, lng)
+    return k if km < 15 else f"Sekitar {k} ({km:.0f} km)"
+
+
+def detect_location() -> None:
+    """Minta lokasi dari browser sekali per sesi (atau saat diminta ulang)."""
+    if get_geolocation is None or st.session_state.get("loc_mode", "auto") != "auto" or st.session_state.get("loc_done"):
+        return
+    box = st.container(key="geo")
+    with box:
+        tz_b = streamlit_js_eval(js_expressions="Intl.DateTimeFormat().resolvedOptions().timeZone", key="tz_browser")
+        if tz_b:
+            st.session_state.tz_b = tz_b
+        res = get_geolocation(component_key=f"geo_{st.session_state.get('geo_try', 0)}")
+    if not res:
+        st.session_state.loc_status = "mendeteksi"
+        return
+    st.session_state.loc_done = True
+    if "coords" in res:
+        lat, lng = res["coords"]["latitude"], res["coords"]["longitude"]
+        tz = st.session_state.get("tz_b") or tz_from_lng(lng)
+        try:
+            ZoneInfo(tz)
+        except Exception:
+            tz = tz_from_lng(lng)
+        st.session_state.loc = {"nama": nama_lokasi(lat, lng), "lat": lat, "lng": lng, "tz": tz, "sumber": "GPS"}
+        st.session_state.loc_status = "ok"
+    else:
+        st.session_state.loc_status = "ditolak"
+    st.rerun()
+
+
+def lokasi_label() -> str:
+    loc = get_loc()
+    status = st.session_state.get("loc_status")
+    if loc["sumber"] == "GPS":
+        return f"📍 {loc['nama']}"
+    if status == "mendeteksi" and st.session_state.get("loc_mode", "auto") == "auto":
+        return f"📍 {loc['nama']} · mendeteksi lokasi…"
+    return f"📍 {loc['nama']}"
 
 
 # ---------------------------------------------------------------------------
@@ -550,7 +692,7 @@ def header() -> None:
         """, unsafe_allow_html=True)
     with c2:
         if st.button("Keluar", use_container_width=True):
-            for k in ["user", "kota"]:
+            for k in ["user", "kota", "loc", "loc_mode", "loc_done", "loc_status", "tz_b"]:
                 st.session_state.pop(k, None)
             st.rerun()
 
@@ -558,18 +700,18 @@ def header() -> None:
 @st.fragment(run_every=60)
 def tab_sekarang() -> None:
     now = now_local()
-    s = build_schedule(now, get_kota())
+    s = build_schedule(now, get_loc())
     pid = current_period(now, s)
     p = PERIODE[pid]
     hijri = ""
     if s["hijri"]:
         h = s["hijri"]
         hijri = f" · {h['day']} {HIJRI_BULAN[h['month'] - 1]} {h['year']} H"
-    tzabbr = {"Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT"}[KOTA[get_kota()][2]]
+    tzabbr = TZ_ABBR.get(get_loc()["tz"], now.strftime("%Z"))
 
     jam = now.hour
     salam = "Selamat pagi" if 3 <= jam < 11 else "Selamat siang" if jam < 15 else "Selamat sore" if jam < 18 else "Selamat malam"
-    st.markdown(f'<div class="greet">{salam}, <b>{st.session_state.user["name"]}</b> 👋 · 📍 {get_kota()}</div>',
+    st.markdown(f'<div class="greet">{salam}, <b>{st.session_state.user["name"]}</b> 👋 · {lokasi_label()}</div>',
                 unsafe_allow_html=True)
 
     st.markdown(f"""
@@ -587,8 +729,17 @@ def tab_sekarang() -> None:
 
     for color, title, body in make_banners(now, s):
         st.markdown(f'<div class="banner {color}"><b>{title}</b>{body}</div>', unsafe_allow_html=True)
+    if st.session_state.get("loc_status") == "ditolak" and not st.session_state.get("loc_warned"):
+        st.markdown('<div class="banner blue"><b>📍 Izin lokasi tidak diberikan</b>Jadwal memakai Jambi. '
+                    'Ubah lokasi atau coba deteksi ulang di menu Jadwal.</div>', unsafe_allow_html=True)
     if p.get("catatan"):
         st.markdown(f'<div class="banner red"><b>⚠️ Catatan</b>{p["catatan"]}</div>', unsafe_allow_html=True)
+
+    if azan_window(now, s):
+        with st.expander("🕌 Doa setelah azan, lalu sampaikan hajatmu", expanded=True):
+            st.markdown(doa_card(DOA_BY_ID["setelah_azan"]), unsafe_allow_html=True)
+
+    st.markdown(motivasi_card(motivasi_hari_ini(), today=True), unsafe_allow_html=True)
 
     st.markdown('<div class="sec">✅ Amalan yang disarankan sekarang</div>', unsafe_allow_html=True)
     items = "".join(f'<div class="item"><div class="num">{i}</div><div>{a}</div></div>'
@@ -630,15 +781,36 @@ def tab_sekarang() -> None:
         st.markdown(f'<div class="list-card">{rows}</div>', unsafe_allow_html=True)
 
 
+def _on_kota() -> None:
+    pilih = st.session_state.kota_sel
+    if pilih in KOTA:
+        st.session_state.loc = loc_from_kota(pilih)
+        st.session_state.loc_mode = "manual"
+        st.session_state.loc_status = None
+
+
 def tab_jadwal() -> None:
-    kota_list = list(KOTA.keys())
-    kota = st.selectbox("📍 Lokasi", kota_list, index=kota_list.index(get_kota()))
-    if kota != get_kota():
-        st.session_state.kota = kota
+    loc = get_loc()
+    sumber = "GPS perangkat" if loc["sumber"] == "GPS" else "dipilih manual"
+    tzabbr = TZ_ABBR.get(loc["tz"], loc["tz"])
+    st.markdown(f"""
+    <div class="list-card"><div class="row"><div class="k">📍 <b>{loc['nama']}</b><br>
+    <span style="font-size:.75rem;color:#64748b">{loc['lat']:.4f}, {loc['lng']:.4f} · {tzabbr} · {sumber}</span></div></div></div>
+    """, unsafe_allow_html=True)
+    c1, c2 = st.columns([1, 1.25])
+    if c1.button("📡 Deteksi lokasi saya", use_container_width=True, disabled=get_geolocation is None):
+        st.session_state.loc_mode = "auto"
+        st.session_state.loc_done = False
+        st.session_state.geo_try = st.session_state.get("geo_try", 0) + 1
         st.rerun()
+    kota_list = ["Pilih kota manual…"] + list(KOTA.keys())
+    st.session_state.kota_sel = loc["nama"] if loc["sumber"] == "manual" and loc["nama"] in KOTA else kota_list[0]
+    c2.selectbox("Kota", kota_list, key="kota_sel", on_change=_on_kota, label_visibility="collapsed")
+    if st.session_state.get("loc_status") == "ditolak":
+        st.caption("Izin lokasi ditolak atau GPS mati. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu tekan Deteksi.")
 
     now = now_local()
-    s = build_schedule(now, kota)
+    s = build_schedule(now, loc)
     t = s["t"]
     st.markdown(f'<div class="sec">🕌 Jadwal shalat · {tgl_indo(now)}</div>', unsafe_allow_html=True)
 
@@ -692,6 +864,11 @@ def tab_jadwal() -> None:
 
 
 def tab_doa() -> None:
+    sub = st.segmented_control("Bagian", ["📚 Kumpulan Doa", "🧭 Panduan Berdoa"], default="📚 Kumpulan Doa",
+                               key="doa_sub", label_visibility="collapsed") or "📚 Kumpulan Doa"
+    if sub.startswith("🧭"):
+        panduan_berdoa()
+        return
     kat = st.pills("Kategori", KATEGORI_DOA, default="Semua", label_visibility="collapsed")
     q = st.text_input("Cari doa", placeholder="🔍 Cari doa… (misal: rezeki, presentasi)", label_visibility="collapsed")
     items = [d for d in DOA if (not kat or kat == "Semua" or kat in d["kategori"])]
@@ -788,6 +965,54 @@ def _on_fav() -> None:
 
 def _on_page() -> None:
     st.session_state.q_page = st.session_state.q_page_sel
+    st.session_state.q_scroll = "qtop"
+
+
+def _go_page(p: int) -> None:
+    st.session_state.q_page = p
+    st.session_state.q_scroll = "qtop"
+
+
+def _go_surah(n: int) -> None:
+    buka_surat(n)
+    st.session_state.q_scroll = "qhead"
+
+
+def scroll_ke(target: str) -> None:
+    """Gulir halaman ke elemen container ber-key `target` (setelah rerun)."""
+    st.session_state.q_scroll_n = st.session_state.get("q_scroll_n", 0) + 1
+    html = f"""<script>
+    // {st.session_state.q_scroll_n}
+    const doc = window.parent.document;
+    let n = 0;
+    const t = setInterval(() => {{
+      const el = doc.querySelector('.st-key-{target}');
+      if (el) {{ el.scrollIntoView({{behavior: 'auto', block: 'start'}}); clearInterval(t); }}
+      if (++n > 30) clearInterval(t);
+    }}, 100);
+    </script>"""
+    with st.container(key="qscroll"):
+        if hasattr(st, "iframe"):
+            st.iframe(html, height=1)
+        else:
+            components.html(html, height=0)
+
+
+def quran_nav(where: str, page: int, pages: int, nomor: int) -> None:
+    nav = st.container(key=f"qr_nav_{where}")
+    c1, c2 = nav.columns(2)
+    if page > 0:
+        c1.button("◀ Sebelumnya", key=f"prev_{where}", use_container_width=True,
+                  on_click=_go_page, args=(page - 1,))
+    elif nomor > 1:
+        c1.button(f"◀ Surat {nomor - 1}", key=f"prevs_{where}", use_container_width=True,
+                  on_click=_go_surah, args=(nomor - 1,))
+    if page < pages - 1:
+        c2.button("Berikutnya ▶", key=f"next_{where}", use_container_width=True,
+                  on_click=_go_page, args=(page + 1,))
+    elif nomor < 114:
+        c2.button(f"Surat {nomor + 1} ▶", key=f"nexts_{where}", use_container_width=True,
+                  on_click=_go_surah, args=(nomor + 1,))
 
 
 def tab_quran() -> None:
@@ -818,6 +1043,7 @@ def tab_quran() -> None:
     if bm and (bm["surah"], bm["page"]) != (st.session_state.q_surah, st.session_state.q_page):
         if st.button(f"🔖 Lanjut baca: {bm['nama']} ayat {bm['ayat']}", use_container_width=True):
             buka_surat(bm["surah"], bm["page"])
+            st.session_state.q_scroll = "qtop"
             st.rerun()
 
     with st.expander("⚙️ Pengaturan tampilan"):
@@ -839,7 +1065,7 @@ def tab_quran() -> None:
 
     ayat = s.get("ayat", [])
     total = len(ayat)
-    st.markdown(f"""
+    st.container(key="qhead").markdown(f"""
     <div class="shead">
       <div class="ar">{s.get('nama', '')}</div>
       <div class="lt">{s.get('namaLatin', '')}</div>
@@ -864,6 +1090,9 @@ def tab_quran() -> None:
             "Ayat", list(range(pages)), key="q_page_sel", on_change=_on_page,
             format_func=lambda p: f"Ayat {p * PER_HALAMAN + 1}–{min(total, (p + 1) * PER_HALAMAN)}",
         )
+
+    with st.container(key="qtop"):
+        quran_nav("atas", page, pages, nomor)
 
     if nomor not in (1, 9) and page == 0:
         st.markdown('<div class="bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>', unsafe_allow_html=True)
@@ -890,24 +1119,184 @@ def tab_quran() -> None:
                                        "nama": s.get("namaLatin", "")}
         st.toast("Ditandai. Tombol lanjut baca muncul di atas.")
 
-    nav = st.container(key="qr_nav")
-    c1, c2 = nav.columns(2)
-    if page > 0:
-        if c1.button("◀ Sebelumnya", use_container_width=True):
-            st.session_state.q_page = page - 1
-            st.rerun()
-    elif nomor > 1:
-        if c1.button(f"◀ Surat {nomor - 1}", use_container_width=True):
-            buka_surat(nomor - 1)
-            st.rerun()
-    if page < pages - 1:
-        if c2.button("Berikutnya ▶", use_container_width=True):
-            st.session_state.q_page = page + 1
-            st.rerun()
-    elif nomor < 114:
-        if c2.button(f"Surat {nomor + 1} ▶", use_container_width=True):
-            buka_surat(nomor + 1)
-            st.rerun()
+    quran_nav("bawah", page, pages, nomor)
+
+    target = st.session_state.pop("q_scroll", None)
+    if target:
+        scroll_ke(target)
+
+
+
+# ---------------------------------------------------------------------------
+# Panduan berdoa
+# ---------------------------------------------------------------------------
+def bacaan_card(b: dict) -> str:
+    return f"""
+    <div class="dcard">
+      <div class="title">{b['judul']}</div>
+      <div class="arab">{b['arab']}</div>
+      <div class="latin">{b['latin']}</div>
+      <div class="arti">"{b['arti']}"</div>
+      <div class="meta">📖 {b['sumber']}</div>
+    </div>"""
+
+
+def _simpan_hajat() -> None:
+    st.session_state.hajat_txt = st.session_state.get(st.session_state.hajat_key, "")
+
+
+def render_hajat(mode: str) -> None:
+    key = f"hajat_{mode}"
+    st.session_state.hajat_key = key
+    st.text_area("✍️ Tulis hajatmu (boleh bahasa Indonesia)", value=st.session_state.get("hajat_txt", ""),
+                 key=key, on_change=_simpan_hajat, height=110,
+                 placeholder="Contoh: Ya Allah, mudahkan aku lulus seleksi kerja tahun ini dan berikan rezeki yang halal dan berkah…")
+    txt = st.session_state.get("hajat_txt", "").strip()
+    if txt:
+        st.markdown(f'<div class="hajat">{txt}</div>', unsafe_allow_html=True)
+        st.caption("Baca dengan yakin dan ulangi 3 kali. Tulisan ini hanya ada selama sesi dan tidak disimpan.")
+    st.markdown('<div class="sec">📚 Atau pakai doa pilihan</div>', unsafe_allow_html=True)
+    kat = st.selectbox("Kategori hajat", KATEGORI_DOA[1:], key=f"hajat_kat_{mode}")
+    for d in [d for d in DOA if kat in d["kategori"]]:
+        with st.expander(d["judul"]):
+            st.markdown(doa_card(d), unsafe_allow_html=True)
+
+
+def render_bacaan(ref, mode: str, idx: int) -> None:
+    if isinstance(ref, dict):
+        with st.expander(ref["judul"], expanded=idx == 0):
+            st.markdown(bacaan_card(ref), unsafe_allow_html=True)
+    elif ref == "@shalawat_ibrahimiyah":
+        with st.expander(SHALAWAT_IBRAHIMIYAH["judul"], expanded=idx == 0):
+            st.markdown(bacaan_card(SHALAWAT_IBRAHIMIYAH), unsafe_allow_html=True)
+    elif ref == "@asmaul_husna":
+        with st.expander("Asmaul Husna sesuai hajat", expanded=idx == 0):
+            rows = "".join(
+                f'<div class="ah"><div class="h">{h}</div><div><div class="a">{a}</div><div class="l">{l} · {m}</div></div></div>'
+                for h, a, l, m in ASMAUL_HUSNA_HAJAT)
+            st.markdown(f'<div class="list-card">{rows}</div>', unsafe_allow_html=True)
+    elif ref == "@hajat":
+        render_hajat(mode)
+    elif ref.startswith("@d:"):
+        d = DOA_BY_ID[ref[3:]]
+        with st.expander(d["judul"], expanded=idx == 0):
+            st.markdown(doa_card(d), unsafe_allow_html=True)
+    elif ref.startswith("@z:"):
+        z = ZIKIR_BY_ID[ref[3:]]
+        with st.expander(z["judul"], expanded=idx == 0):
+            st.markdown(zikir_card(z), unsafe_allow_html=True)
+
+
+def render_step(i: int, mode: str) -> None:
+    p = PANDUAN[i]
+    st.markdown(f"""
+    <div class="pstep">
+      <div class="no">LANGKAH {i + 1} DARI {len(PANDUAN)}</div>
+      <div class="jd">{p['ikon']} {p['judul']}</div>
+      <div class="ds">{p['penjelasan']}</div>
+      <div class="dl">📖 {p['dalil']}</div>
+    </div>""", unsafe_allow_html=True)
+    for j, ref in enumerate(p["bacaan"]):
+        render_bacaan(ref, mode, j)
+
+
+def list_card(items: list[str]) -> str:
+    rows = "".join(f'<div class="item"><div class="num">{i}</div><div>{t}</div></div>' for i, t in enumerate(items, 1))
+    return f'<div class="list-card">{rows}</div>'
+
+
+def _pd_go(i: int) -> None:
+    st.session_state.pd_step = i
+    st.session_state.pd_scroll = True
+
+
+def panduan_berdoa() -> None:
+    mode = st.segmented_control("Mode", ["👣 Langkah demi langkah", "📜 Satu halaman"],
+                                default="👣 Langkah demi langkah", key="pd_mode", label_visibility="collapsed")
+    mode = mode or "👣 Langkah demi langkah"
+    st.session_state.setdefault("pd_step", -1)
+
+    if mode.startswith("📜"):
+        st.markdown('<div class="sec">🧼 Sebelum berdoa</div>', unsafe_allow_html=True)
+        st.markdown(list_card(PANDUAN_SEBELUM), unsafe_allow_html=True)
+        for i in range(len(PANDUAN)):
+            render_step(i, "page")
+        st.markdown('<div class="sec">🌱 Setelah berdoa</div>', unsafe_allow_html=True)
+        st.markdown(list_card(PANDUAN_SESUDAH), unsafe_allow_html=True)
+        return
+
+    step = st.session_state.pd_step
+    total = len(PANDUAN)
+    st.container(key="pdtop").markdown(
+        '<div class="progress">' + "".join(f'<div class="{"on" if k <= step else ""}"></div>' for k in range(total)) + "</div>",
+        unsafe_allow_html=True)
+
+    if step < 0:
+        st.markdown("""<div class="pstep"><div class="no">PERSIAPAN</div><div class="jd">🧼 Sebelum Berdoa</div>
+        <div class="ds">Siapkan hati dan keadaan terbaik. Doa akan dipandu 8 langkah: puji Allah, shalawat, istighfar,
+        tawassul, hajat, mendoakan orang lain, sapu jagat, lalu penutup.</div></div>""", unsafe_allow_html=True)
+        st.markdown(list_card(PANDUAN_SEBELUM), unsafe_allow_html=True)
+        st.button("Mulai berdoa ▶", use_container_width=True, type="primary", on_click=_pd_go, args=(0,))
+    elif step >= total:
+        st.markdown("""<div class="pstep"><div class="no">SELESAI</div><div class="jd">🌱 Setelah Berdoa</div>
+        <div class="ds">Semoga Allah mengabulkan doamu. Āmīn yā rabbal-'ālamīn.</div></div>""", unsafe_allow_html=True)
+        st.markdown(list_card(PANDUAN_SESUDAH), unsafe_allow_html=True)
+        c1, c2 = st.container(key="pd_nav_end").columns(2)
+        c1.button("◀ Kembali", use_container_width=True, on_click=_pd_go, args=(total - 1,))
+        c2.button("↺ Ulangi", use_container_width=True, on_click=_pd_go, args=(-1,))
+    else:
+        render_step(step, "step")
+        c1, c2 = st.container(key="pd_nav").columns(2)
+        c1.button("◀ Sebelumnya", use_container_width=True, on_click=_pd_go, args=(step - 1,))
+        c2.button("Lanjut ▶" if step < total - 1 else "Selesai ✓", use_container_width=True, type="primary",
+                  on_click=_pd_go, args=(step + 1,))
+
+    if st.session_state.pop("pd_scroll", False):
+        scroll_ke("pdtop")
+
+
+# ---------------------------------------------------------------------------
+# Motivasi
+# ---------------------------------------------------------------------------
+def motivasi_hari_ini() -> dict:
+    return MOTIVASI[date.today().toordinal() % len(MOTIVASI)]
+
+
+def motivasi_card(m: dict, today: bool = False) -> str:
+    status = f'<span class="chip a">{m["status"]}</span>' if m.get("status") else ""
+    arab = f'<div class="ar2">{m["arab"]}</div>' if m.get("arab") else ""
+    share = quote(f"{m['teks']}\n— {m['sumber']}\n\n(via Mustajab)")
+    label = '<div class="mlabel">💡 MOTIVASI HARI INI</div>' if today else ""
+    return f"""
+    <div class="mcard {'today' if today else ''}">
+      {label}
+      <div class="chips"><span class="chip g">{m['jenis']}</span><span class="chip">{m['kategori']}</span>{status}</div>
+      {arab}
+      <div class="q">{m['teks']}</div>
+      <div class="src">— {m['sumber']}</div>
+      <a class="share" href="https://wa.me/?text={share}" target="_blank">📤 Bagikan ke WhatsApp</a>
+    </div>"""
+
+
+def tab_motivasi() -> None:
+    st.markdown(motivasi_card(motivasi_hari_ini(), today=True), unsafe_allow_html=True)
+    if st.button("🎲 Acak motivasi lain", use_container_width=True):
+        import random
+        st.session_state.m_acak = random.randrange(len(MOTIVASI))
+    if "m_acak" in st.session_state:
+        st.markdown(motivasi_card(MOTIVASI[st.session_state.m_acak]), unsafe_allow_html=True)
+
+    st.markdown('<div class="sec">📚 Semua motivasi</div>', unsafe_allow_html=True)
+    kat = st.pills("Kategori", KATEGORI_MOTIVASI, default="Semua", key="m_kat", label_visibility="collapsed")
+    jenis = st.pills("Sumber", ["Al-Qur'an", "Hadis", "Sahabat", "Ulama"], key="m_jenis",
+                     selection_mode="multi", label_visibility="collapsed")
+    items = [m for m in MOTIVASI if (not kat or kat == "Semua" or m["kategori"] == kat) and (not jenis or m["jenis"] in jenis)]
+    st.caption(f"{len(items)} kutipan")
+    for m in items:
+        st.markdown(motivasi_card(m), unsafe_allow_html=True)
+    st.markdown('<div class="banner blue"><b>📌 Tentang sumber</b>Hadis dan ayat disertai sumbernya. Kutipan yang '
+                'sumbernya tidak pasti diberi label <b>Dinisbatkan</b>. Banyak kutipan viral atas nama sahabat '
+                'tidak punya sumber, jadi tidak dimasukkan.</div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -918,7 +1307,8 @@ def main() -> None:
         page_login()
         return
     header()
-    menu = ["⏰ Sekarang", "🕌 Jadwal", "🤲 Doa", "📿 Zikir", "📖 Qur'an"]
+    detect_location()
+    menu = ["⏰ Sekarang", "🕌 Jadwal", "🤲 Doa", "📿 Zikir", "📖 Qur'an", "💡 Motivasi"]
     if "goto" in st.session_state:
         st.session_state.nav = st.session_state.pop("goto")
     st.session_state.setdefault("nav", menu[0])
@@ -931,6 +1321,7 @@ def main() -> None:
         "🤲 Doa": tab_doa,
         "📿 Zikir": tab_zikir,
         "📖 Qur'an": tab_quran,
+        "💡 Motivasi": tab_motivasi,
     }[halaman]()
 
 
